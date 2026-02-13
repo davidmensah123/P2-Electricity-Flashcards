@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GCSE Physics: Electricity Flashcards</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+
+        .perspective {
+            perspective: 1000px;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+
+        .card-inner.is-flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-front {
+            background-color: white;
+            color: #1e293b;
+        }
+
+        .card-back {
+            background-color: #3b82f6;
+            color: white;
+            transform: rotateY(180deg);
+        }
+
+        .progress-bar {
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-4 md:p-8">
+
+    <div class="max-w-2xl w-full">
+        <header class="mb-8 text-center">
+            <h1 class="text-3xl font-bold text-slate-800 mb-2">GCSE Physics Unit 2: Electricity</h1>
+            <p class="text-slate-600">GCSE Physics Revision Flashcards</p>
+        </header>
+
+        <!-- Progress and Controls -->
+        <div class="bg-white p-6 rounded-2xl shadow-sm mb-6 border border-slate-100">
+            <div class="flex justify-between items-center mb-4">
+                <span id="progress-text" class="text-sm font-semibold text-slate-500 uppercase tracking-wider">Loading...</span>
+                <span id="mastery-count" class="text-sm font-semibold text-blue-600">Mastered: 0</span>
+            </div>
+            <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+                <div id="progress-bar" class="progress-bar h-full bg-blue-500 w-0"></div>
+            </div>
+        </div>
+
+        <!-- Flashcard Display -->
+        <div class="perspective h-80 w-full mb-8">
+            <div id="card-inner" class="card-inner" onclick="flipCard()">
+                <!-- Front -->
+                <div class="card-face card-front border-2 border-slate-100 text-center">
+                    <span class="text-xs font-bold text-blue-500 uppercase mb-4">Keyword / Phrase</span>
+                    <h2 id="card-term" class="text-2xl md:text-3xl font-bold">Loading...</h2>
+                    <p class="mt-6 text-slate-400 text-sm italic">Click to flip</p>
+                </div>
+                <!-- Back -->
+                <div class="card-face card-back text-center overflow-y-auto">
+                    <span class="text-xs font-bold text-blue-200 uppercase mb-4">Definition</span>
+                    <p id="card-definition" class="text-lg md:text-xl leading-relaxed">Loading definition...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Interaction Buttons -->
+        <div class="grid grid-cols-2 gap-4 mb-8">
+            <button onclick="prevCard()" class="py-3 px-6 bg-white border border-slate-200 text-slate-700 font-semibold rounded-xl hover:bg-slate-50 transition-colors flex items-center justify-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clip-rule="evenodd" />
+                </svg>
+                Previous
+            </button>
+            <button onclick="nextCard()" class="py-3 px-6 bg-white border border-slate-200 text-slate-700 font-semibold rounded-xl hover:bg-slate-50 transition-colors flex items-center justify-center gap-2">
+                Next
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" />
+                </svg>
+            </button>
+        </div>
+
+        <button id="master-btn" onclick="toggleMastered()" class="w-full py-4 bg-emerald-500 text-white font-bold rounded-xl shadow-lg hover:bg-emerald-600 transition-all transform hover:-translate-y-1 active:translate-y-0 flex items-center justify-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+            </svg>
+            Mark as Mastered
+        </button>
+
+        <!-- Summary View (Hidden by default) -->
+        <div id="summary-view" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+            <div class="bg-white rounded-2xl p-8 max-w-sm w-full text-center shadow-2xl">
+                <div class="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <h3 class="text-2xl font-bold text-slate-800 mb-2">Round Complete!</h3>
+                <p id="summary-text" class="text-slate-600 mb-8">Revision complete.</p>
+                <button onclick="resetApp()" class="w-full py-3 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition-colors">Restart Session</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const flashcards = [
+            { term: "Current", definition: "The rate of flow of electric charge, measured in Amperes (A)." },
+            { term: "Potential Difference", definition: "The energy transferred per unit charge between two points in a circuit, measured in Volts (V)." },
+            { term: "Resistance", definition: "The opposition to the flow of current, measured in Ohms (Ω)." },
+            { term: "Ohm's Law", definition: "The current through a conductor is directly proportional to the potential difference across it, provided temperature remains constant." },
+            { term: "Series Circuit", definition: "A circuit where components are connected in a single loop; current is the same everywhere." },
+            { term: "Parallel Circuit", definition: "A circuit with multiple branches; potential difference is the same across each branch." },
+            { term: "Direct Current (DC)", definition: "An electric current that flows in only one direction, typical of batteries and cells." },
+            { term: "Alternating Current (AC)", definition: "An electric current that constantly changes direction, typical of mains electricity (UK: 230V, 50Hz)." },
+            { term: "Earth Wire", definition: "A safety wire (green/yellow) that provides a low resistance path to the ground if a fault occurs." },
+            { term: "Live Wire", definition: "The wire (brown) that carries the alternating potential difference from the supply." },
+            { term: "Neutral Wire", definition: "The wire (blue) that completes the circuit and carries current away from the appliance." },
+            { term: "Fuse", definition: "A safety device containing a thin wire that melts and breaks the circuit if the current becomes too high." },
+            { term: "The National Grid", definition: "A system of cables and transformers linking power stations to consumers across the country." },
+            { term: "Step-up Transformer", definition: "Increases voltage and decreases current to reduce energy loss as heat in transmission cables." },
+            { term: "Step-down Transformer", definition: "Decreases voltage to a safer, lower value (230V) for domestic use in homes." },
+            { term: "Static Electricity", definition: "The accumulation of electric charge on the surface of an insulator, usually caused by friction transferring electrons between two materials." },
+            { term: "Electric Field", definition: "A region around a charged object where another charged object will experience a non-contact force." },
+            { term: "Coulomb (C)", definition: "The unit of electric charge. One Coulomb is the charge flow when a current of 1A flows for 1s (Q = It)." },
+            { term: "LDR", definition: "Light Dependent Resistor; its resistance decreases as the light intensity increases (used in street lights)." },
+            { term: "Thermistor", definition: "A temperature-dependent resistor; its resistance decreases as the temperature increases (used in thermostats)." }
+        ];
+
+        let currentIndex = 0;
+        let masteredIndices = new Set();
+        let isFlipped = false;
+
+        function updateUI() {
+            const card = flashcards[currentIndex];
+            const cardInner = document.getElementById('card-inner');
+            const masterBtn = document.getElementById('master-btn');
+
+            // Reset flip state when moving to new card
+            cardInner.classList.remove('is-flipped');
+            isFlipped = false;
+
+            // Content
+            document.getElementById('card-term').innerText = card.term;
+            document.getElementById('card-definition').innerText = card.definition;
+            
+            // Progress
+            const progressPercent = ((currentIndex + 1) / flashcards.length) * 100;
+            document.getElementById('progress-bar').style.width = `${progressPercent}%`;
+            document.getElementById('progress-text').innerText = `Card ${currentIndex + 1} of ${flashcards.length}`;
+            document.getElementById('mastery-count').innerText = `Mastered: ${masteredIndices.size}`;
+
+            // Button State
+            if (masteredIndices.has(currentIndex)) {
+                masterBtn.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                    </svg>
+                    Mastered!
+                `;
+                masterBtn.classList.replace('bg-emerald-500', 'bg-blue-600');
+            } else {
+                masterBtn.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                    Mark as Mastered
+                `;
+                masterBtn.classList.replace('bg-blue-600', 'bg-emerald-500');
+            }
+        }
+
+        function flipCard() {
+            isFlipped = !isFlipped;
+            document.getElementById('card-inner').classList.toggle('is-flipped');
+        }
+
+        function nextCard() {
+            if (currentIndex < flashcards.length - 1) {
+                currentIndex++;
+                updateUI();
+            } else {
+                showSummary();
+            }
+        }
+
+        function prevCard() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                updateUI();
+            }
+        }
+
+        function toggleMastered() {
+            if (masteredIndices.has(currentIndex)) {
+                masteredIndices.delete(currentIndex);
+            } else {
+                masteredIndices.add(currentIndex);
+                // Auto-advance after small delay if not the last card
+                setTimeout(() => {
+                    if (currentIndex < flashcards.length - 1) nextCard();
+                    else showSummary();
+                }, 400);
+            }
+            updateUI();
+        }
+
+        function showSummary() {
+            const summaryView = document.getElementById('summary-view');
+            const summaryText = document.getElementById('summary-text');
+            summaryText.innerText = `You've mastered ${masteredIndices.size} out of ${flashcards.length} electricity flashcards. Great job!`;
+            summaryView.classList.remove('hidden');
+        }
+
+        function resetApp() {
+            currentIndex = 0;
+            masteredIndices.clear();
+            document.getElementById('summary-view').classList.add('hidden');
+            updateUI();
+        }
+
+        // Initialize
+        window.onload = updateUI;
+
+        // Key bindings
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                flipCard();
+            }
+            if (e.code === 'ArrowRight') nextCard();
+            if (e.code === 'ArrowLeft') prevCard();
+            if (e.code === 'KeyM') toggleMastered();
+        });
+    </script>
+</body>
+</html>
